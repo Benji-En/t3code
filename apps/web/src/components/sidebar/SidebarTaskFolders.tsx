@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useId, useState, type ReactNode } from "reac
 import * as Schema from "effect/Schema";
 import { DndContext, PointerSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { ChevronRightIcon } from "lucide-react";
+import { useGT } from "gt-react";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentId, ProjectId, ProjectTaskFolder, ThreadId } from "@t3tools/contracts";
 import { groupTaskFolderRoots } from "@t3tools/client-runtime/state/taskFolders";
@@ -48,6 +49,7 @@ function FolderHeader(props: {
   controlsId: string;
   toggle: () => void;
 }) {
+  const gt = useGT();
   const actions = useTaskFolderActions();
   return (
     <button
@@ -64,9 +66,9 @@ function FolderHeader(props: {
         void api.contextMenu
           .show(
             [
-              { id: "new-task", label: "New task" },
-              { id: "rename", label: "Rename folder" },
-              { id: "delete", label: "Delete folder", destructive: true },
+              { id: "new-task", label: gt("New task") },
+              { id: "rename", label: gt("Rename folder") },
+              { id: "delete", label: gt("Delete folder"), destructive: true },
             ],
             { x: event.clientX, y: event.clientY },
           )
@@ -97,6 +99,7 @@ export function SidebarTaskFolders<T extends FolderThread>(props: {
   onSubtasksChange: (key: string, expanded: boolean) => void;
   renderThread: (thread: T, depth: number, toggle: ReactNode) => ReactNode;
 }) {
+  const gt = useGT();
   const id = useId();
   const groups = groupTaskFolderRoots(props.roots, props.projects);
   const actions = useTaskFolderActions();
@@ -166,7 +169,7 @@ export function SidebarTaskFolders<T extends FolderThread>(props: {
       {dragging && (
         <FolderDropTarget id="task-folder-drop:root">
           <span className="block px-2 py-1 text-xs text-sidebar-muted-foreground">
-            Project root
+            {gt("Project root")}
           </span>
         </FolderDropTarget>
       )}

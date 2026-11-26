@@ -1,5 +1,6 @@
 import { ChevronRightIcon } from "lucide-react";
 import { Fragment, useId, type ReactNode } from "react";
+import { useGT } from "gt-react";
 import type {
   HierarchyThread,
   ThreadHierarchyNode,
@@ -22,10 +23,12 @@ export function SidebarThreadTree<T extends HierarchyThread>({
   renderThread,
   depth = 0,
 }: SidebarThreadTreeProps<T>) {
+  const gt = useGT();
   const id = useId();
   return nodes.map(({ thread, children }, index) => {
     const key = `${thread.environmentId}:${thread.id}`;
     const expanded = expandedByKey[key] !== false;
+    const disclosureLabel = expanded ? gt("Collapse subtasks") : gt("Expand subtasks");
     const groupId = `${id}-${index}`;
     return (
       <Fragment key={key}>
@@ -35,8 +38,8 @@ export function SidebarThreadTree<T extends HierarchyThread>({
           children.length > 0 ? (
             <button
               type="button"
-              aria-label={`${expanded ? "Collapse" : "Expand"} subtasks`}
-              aria-description={`${children.length} subtasks`}
+              aria-label={disclosureLabel}
+              aria-description={gt("{count} subtasks", { count: children.length })}
               aria-expanded={expanded}
               aria-controls={expanded ? groupId : undefined}
               className="inline-flex h-5 shrink-0 cursor-pointer items-center gap-0.5 rounded-sm px-0.5 text-2xs text-sidebar-muted-foreground/60 hover:text-sidebar-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring max-sm:min-h-8 max-sm:min-w-8"
@@ -66,7 +69,7 @@ export function SidebarThreadTree<T extends HierarchyThread>({
               <ul
                 id={groupId}
                 role="group"
-                aria-label="Subtasks"
+                aria-label={gt("Subtasks")}
                 className="flex min-w-0 flex-col gap-px"
               >
                 <SidebarThreadTree
