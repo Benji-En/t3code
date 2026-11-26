@@ -1,8 +1,9 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { useEffect, useEffectEvent } from "react";
 import { Pressable } from "react-native";
 import type { MenuAction } from "@react-native-menu/menu";
+import { T, useGT } from "gt-react-native";
 import {
   AuthOrchestrationOperateScope,
   type ProjectTaskFolder,
@@ -18,7 +19,7 @@ import { Menu } from "../../components/ui/Menu";
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import * as Dialog from "../../components/ui/Dialog";
-import { mobilePreferencesAtom, updateMobilePreferencesAtom } from "../../state/preferences";
+import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { projectEnvironment } from "../../state/projects";
 import { threadEnvironment } from "../../state/threads";
 import { useProjects, useServerConfigs } from "../../state/entities";
@@ -33,11 +34,12 @@ import type { ThreadListV2ListItem } from "./threadListV2";
 const EMPTY_EXPANSION: Readonly<Record<string, boolean>> = {};
 
 export function useTaskFolderActions() {
+  const gt = useGT();
   const configs = useServerConfigs();
   const updateProject = useAtomCommand(projectEnvironment.update);
   const updateThread = useAtomCommand(threadEnvironment.updateMetadata);
   const selectDetail = useSelectWorkspaceDetail();
-  const savePreferences = useAtomSet(updateMobilePreferencesAtom);
+  const savePreferences = useAtomCommand(saveMobilePreferences);
   const canEdit = (project: EnvironmentProject) =>
     configs.get(project.environmentId)?.environment.capabilities.taskFolders === true &&
     readEnvironmentScope(project.environmentId, AuthOrchestrationOperateScope);
@@ -49,9 +51,9 @@ export function useTaskFolderActions() {
   const name = (project: EnvironmentProject, folder?: ProjectTaskFolder) => {
     if (!canEdit(project)) return;
     Dialog.prompt({
-      title: folder ? "Rename folder" : "New task folder",
+      title: folder ? gt("Rename folder") : gt("New task folder"),
       initialValue: folder?.name ?? "",
-      confirmText: "Save",
+      confirmText: gt("Save"),
       onConfirm: (value) => {
         const name = value.trim();
         if (
@@ -61,7 +63,10 @@ export function useTaskFolderActions() {
             (other) => other.id !== folder?.id && other.name.toLowerCase() === name.toLowerCase(),
           )
         ) {
-          Dialog.alert("Invalid folder name", "Use a unique name between 1 and 128 characters.");
+          Dialog.alert(
+            gt("Invalid folder name"),
+            gt("Use a unique name between 1 and 128 characters."),
+          );
           return;
         }
         void mutate(project, {
@@ -79,7 +84,7 @@ export function useTaskFolderActions() {
       if (canEdit(project)) void mutate(project, { action: "delete", id: folder.id });
     },
     newTask: (project: EnvironmentProject, taskFolderId: string) => {
-      savePreferences({
+      void savePreferences({
         transform: (current) => ({
           taskFoldersExpandedByKey: {
             ...current.taskFoldersExpandedByKey,
@@ -108,9 +113,9 @@ export function useTaskFolderActions() {
         : [
             {
               id: "task-folder",
-              title: "Move to folder",
+              title: gt("Move to folder"),
               subactions: [
-                { id: "task-folder:", title: "Project root" },
+                { id: "task-folder:", title: gt("Project root") },
                 ...[...(project.taskFolders ?? [])]
                   .sort((a, b) => a.name.localeCompare(b.name))
                   .map((folder) => ({ id: `task-folder:${folder.id}`, title: folder.name })),
@@ -126,10 +131,11 @@ export function TaskFolderRow({
   item: Extract<ThreadListV2ListItem, { type: "v2-folder" }>;
 }) {
   const actions = useTaskFolderActions();
-  const save = useAtomSet(updateMobilePreferencesAtom);
+  const save = useAtomCommand(saveMobilePreferences);
+  const gt = useGT();
   const folder = item.folder;
   const toggle = () =>
-    save({
+    void save({
       transform: (current) => ({
         taskFoldersExpandedByKey: {
           ...current.taskFoldersExpandedByKey,
@@ -144,7 +150,9 @@ export function TaskFolderRow({
         onPress={() => actions.name(item.project)}
         className="min-h-11 justify-center px-3"
       >
-        <Text className="text-xs text-muted-foreground">New folder</Text>
+        <Text className="text-xs text-muted-foreground">
+          <T>New folder</T>
+        </Text>
       </Pressable>
     ) : null;
   return (
@@ -152,9 +160,9 @@ export function TaskFolderRow({
       actions={
         actions.canEdit(item.project)
           ? [
-              { id: "new-task", title: "New task" },
-              { id: "rename", title: "Rename folder" },
-              { id: "delete", title: "Delete folder", attributes: { destructive: true } },
+              { id: "new-task", title: gt("New task") },
+              { id: "rename", title: gt("Rename folder") },
+              { id: "delete", title: gt("Delete folder"), attributes: { destructive: true } },
             ]
           : []
       }
@@ -192,7 +200,7 @@ export function useTaskFolderItems(input: {
   const projects = useProjects();
   const activeNewTask = useActiveNewTask();
   const preferences = useAtomValue(mobilePreferencesAtom);
-  const save = useAtomSet(updateMobilePreferencesAtom);
+  const save = useAtomCommand(saveMobilePreferences);
   const loaded = AsyncResult.isSuccess(preferences);
   const expanded = AsyncResult.isSuccess(preferences)
     ? (preferences.value.taskFoldersExpandedByKey ?? EMPTY_EXPANSION)
@@ -237,7 +245,7 @@ export function useTaskFolderItems(input: {
       : null;
   const reveal = useEffectEvent((key: string) => {
     if (expanded[key] === false)
-      save({
+      void save({
         transform: (current) => ({
           taskFoldersExpandedByKey: { ...current.taskFoldersExpandedByKey, [key]: true },
         }),

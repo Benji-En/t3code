@@ -1,11 +1,12 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { useCallback, useEffect, useEffectEvent } from "react";
 import {
   threadHierarchyAncestorKeys,
   type HierarchyThread,
 } from "@t3tools/client-runtime/state/threadHierarchy";
-import { mobilePreferencesAtom, updateMobilePreferencesAtom } from "../../state/preferences";
+import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
+import { useAtomCommand } from "../../state/use-atom-command";
 
 const EMPTY_EXPANSION: Readonly<Record<string, boolean>> = {};
 
@@ -15,14 +16,14 @@ export function useThreadSubtaskPreferences(
   selectedKey: string | null,
 ) {
   const preferences = useAtomValue(mobilePreferencesAtom);
-  const savePreferences = useAtomSet(updateMobilePreferencesAtom);
+  const savePreferences = useAtomCommand(saveMobilePreferences);
   const loaded = AsyncResult.isSuccess(preferences);
   const expandedByKey = loaded
     ? (preferences.value.threadSubtasksExpandedByKey ?? EMPTY_EXPANSION)
     : EMPTY_EXPANSION;
   const revealAncestors = useEffectEvent((ancestors: readonly string[]) => {
     if (!ancestors.some((key) => expandedByKey[key] === false)) return;
-    savePreferences({
+    void savePreferences({
       transform: (current) => {
         const next = { ...current.threadSubtasksExpandedByKey };
         for (const key of ancestors) delete next[key];
@@ -39,7 +40,7 @@ export function useThreadSubtaskPreferences(
   const toggleSubtasks = useCallback(
     (key: string) => {
       if (!loaded) return;
-      savePreferences({
+      void savePreferences({
         transform: (current) => {
           const next = { ...current.threadSubtasksExpandedByKey };
           if (next[key] === false) delete next[key];
