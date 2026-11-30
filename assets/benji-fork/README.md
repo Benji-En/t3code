@@ -68,13 +68,17 @@ private because they include credentials and conversations. Existing Codex and
 Claude installations and profiles are separate.
 
 Preserve local changes in Git, fetch `upstream`, and merge `upstream/main` without
-dropping the fork's custom commits. For unattended updates, prepare and validate
-the merge and build in a separate checkout before promoting it. Then repeat the
-build and installation commands above. Resolve conflicts before building.
+dropping the fork's custom commits. For nightly updates, use the primary checkout
+when it is clean; do not create timestamped checkouts or folders. If local changes
+or another active integration make that unsafe, preserve the work and defer the
+update unless a clean recovery checkout already exists. Validate before pushing,
+then run the build and installation commands above. Resolve conflicts before
+building.
 
 On Windows, a running app can lock native package files. If dependency import
-reports `EPERM`, retry the isolated checkout with copied packages and a fresh
-virtual store: pass `-- --package-import-method=copy
+reports `EPERM`, do not create a dated checkout; defer the build unless a clean
+recovery checkout already exists. In that checkout, retry with copied packages
+and a fresh virtual store: pass `-- --package-import-method=copy
 --virtual-store-dir=node_modules/.pnpm-update` to `vp install`. Finish installation,
 including the declared dependency patches, before validating or publishing.
 
